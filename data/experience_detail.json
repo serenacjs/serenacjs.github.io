@@ -1,0 +1,137 @@
+[
+  {
+    "category": "INTERNSHIP",
+    "items": [
+      {
+        "id": "1",
+        "name": "Software Engineer Intern",
+        "company": "Labcorp",
+        "dates": "June 2026 - Sept 2026",
+        "tag": "",
+        "description": "Designed and prototyped an Agentic AI workflow for natural-language test-result search. Built a Kafka-to-Oracle data pipeline to consume, process, and store streaming events for automated real-time data collection.",
+        "link": "https://www.labcorp.com/",
+        "image": ""
+      }
+    ]
+  },
+  {
+    "category": "RESEARCH",
+    "items": [
+      {
+        "id": "2",
+        "name": "Reinforcement Learning Hypothesis Evaluation Agent",
+        "company": "UCLA HCI Research",
+        "dates": "Apr 2026 - Present",
+        "tag": "Ongoing",
+        "description": "Designed and implemented a plausibility reward model for scientific hypothesis generation, including expert-labeling protocols, an annotation UI, and model fine-tuning and evaluation on a 7K-example dataset.",
+        "link": "",
+        "image": ""
+      },
+      {
+        "id": "3",
+        "name": "MCP for UI Design",
+        "company": "UCLA HCI Research",
+        "dates": "Mar 2026 - Jun 2026",
+        "tag": "Past",
+        "description": "Exploring MCP’s integration into user workflows, providing structure to UI design process while maintaining for user flexibility and creativity.",
+        "link": "",
+        "image": ""
+      },
+      {
+        "id": "4",
+        "name": "AI Agent for Informal Peer Support",
+        "company": "UCLA HCI Research",
+        "dates": "Jan 2026 - Mar 2026",
+        "tag": "Past",
+        "description": "Explore implementation of AutoGen agents in pipelines, including API integration and architecture design for automation. Assisted with initial phases of this project.",
+        "link": "",
+        "image": ""
+      },
+      {
+        "id": "5",
+        "name": "Anayzing User's Usage of AI Meeting Assistants to Support Design Improvements",
+        "company": "UCLA HCI Research",
+        "dates": "Sept 2025 - Apr 2026",
+        "tag": "Past",
+        "description": "Explored how AI meeting assistants support user workflows to understand areas of improvement. Presented as poster in UR2PhD Research Showcase 2026 and live-presentation in UCLA Undergraduate Research Week 2026.",
+        "link": "",
+        "image": ""
+      },
+      {
+        "id": "6",
+        "name": "UIST '26 | HALO: Computational & Interactive Support for Hypothesis Generation for Scientific Discovery",
+        "company": "UCLA HCI Research",
+        "dates": "June 2025 - Apr 2026",
+        "tag": "Published",
+        "description": "Developed a molecular generation platform, integrating large language models, API routing, and database logging to support research workflows. Built pipeline that effectively filtered out 80% of low-quality molecules generated, improving system efficiency and usability.",
+        "link": "https://arxiv.org/abs/2607.18564",
+        "image": "/images/experience/research/HALO.png"
+      },
+      {
+        "id": "7",
+        "name": "EACL '26 | RAGPPI: Retrieval-Augmented Generation Benchmark for Protein–Protein Interactions in Drug Discovery",
+        "company": "UCLA HCI Research",
+        "dates": "Apr 2025 - Dec 2025",
+        "tag": "Published",
+        "description": "Implemented and evaluated GraphRAG. Prepared 50 sets of user study documents and analyzed expert responses with model outputs to identify patterns to guide model improvement.",
+        "link": "https://aclanthology.org/2026.eacl-long.203/",
+        "image": "/images/experience/research/RAGPPI.png"
+      },
+      {
+        "id": "8",
+        "name": "Interactive Design Patterns in GenAI Applications",
+        "company": "UCLA HCI Research",
+        "dates": "Mar 2025 - June 2025",
+        "tag": "Past",
+        "description": "Researched and identified 17 interactive design patterns across 20 Generative AI platforms, analyzing differences in user experience and integration strategies.",
+        "link": "https://docs.google.com/presentation/d/1Qnv1ukibhbTf95lfyvntBsQbRuRRx4URe5Jp3gL1occ/edit?usp=sharing",
+        "image": ""
+      },
+      {
+        "id": "9",
+        "name": "Behavioral Indicators of Overreliance During Interaction with Conversational Language Models",
+        "company": "UCLA HCI Research",
+        "dates": "Oct 2024 - Feb 2025",
+        "tag": "Past",
+        "description": "Recruited 180+ participants and conducted 8 user experience experiments on human and AI interaction, managing communications with participants.",
+        "link": "https://dl.acm.org/doi/full/10.1145/3772318.3790332",
+        "image": ""
+      },
+      {
+        "id": "10",
+        "name": "RoomPalette: Gen AI for Interior Design",
+        "company": "NTU HCI Lab",
+        "dates": "June 2024 - Sept 2024",
+        "tag": "Past",
+        "description": "Evaluated performance of Segment Anything Model, IP-Adapter, ControlNet for image processing; debugged multi-model integration, improved image processing pipeline, accessed and managed AWS S3 files and data.",
+        "link": "https://www.roomdreaming.com/en",
+        "image": ""
+      }
+    ]
+  },
+  {
+    "category": "STUDENT ORGANIZATION",
+    "items": [
+      {
+        "id": "11",
+        "name": "Co-President",
+        "company": "ACM AI at UCLA",
+        "dates": "Mar 2026 - Present",
+        "tag": "",
+        "description": "Lead team of 40 officers and advisors to organize workshops, speaker events, and projects for 200+ active members.",
+        "link": "https://ai.uclaacm.com/team/",
+        "image": ""
+      },
+      {
+        "id": "12",
+        "name": "Events Officer",
+        "company": "ACM AI at UCLA",
+        "dates": "Apr 2025 - Mar 2026",
+        "tag": "",
+        "description": "Organized technical and academic events, including 2 hackathons and 3 academic panels, connecting over 250 attendees.",
+        "link": "https://www.uclaacm.com/about",
+        "image": ""
+      }
+    ]
+  }
+]
