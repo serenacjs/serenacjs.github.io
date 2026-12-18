@@ -59,12 +59,12 @@
       },
       {
         "id": "6",
-        "name": "UIST '26 | HALO: Computational & Interactive Support for Hypothesis Generation for Scientific Discovery",
+        "name": "UIST '26 | HALO: Interactive Co-abductive Reasoning in Hypothesis Generation for Scientific Discovery",
         "company": "UCLA HCI Research",
         "dates": "June 2025 - Apr 2026",
         "tag": "Published",
         "description": "Developed a molecular generation platform, integrating large language models, API routing, and database logging to support research workflows. Built pipeline that effectively filtered out 80% of low-quality molecules generated, improving system efficiency and usability.",
-        "link": "https://arxiv.org/abs/2607.18564",
+        "link": "https://doi.org/10.1145/3830398.3830566",
         "image": "/images/experience/research/HALO.png"
       },
       {
@@ -74,7 +74,7 @@
         "dates": "Apr 2025 - Dec 2025",
         "tag": "Published",
         "description": "Implemented and evaluated GraphRAG. Prepared 50 sets of user study documents and analyzed expert responses with model outputs to identify patterns to guide model improvement.",
-        "link": "https://aclanthology.org/2026.eacl-long.203/",
+        "link": "https://doi.org/10.18653/v1/2026.eacl-long.203",
         "image": "/images/experience/research/RAGPPI.png"
       },
       {
@@ -94,7 +94,7 @@
         "dates": "Oct 2024 - Feb 2025",
         "tag": "Past",
         "description": "Recruited 180+ participants and conducted 8 user experience experiments on human and AI interaction, managing communications with participants.",
-        "link": "https://dl.acm.org/doi/full/10.1145/3772318.3790332",
+        "link": "https://doi.org/10.1145/3772318.3790332",
         "image": ""
       },
       {

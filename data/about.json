@@ -2,14 +2,14 @@
   "greeting": "Hi, my name is",
   "name": "Serena Chang",
   "altName": "JiaSyuan Chang",
-  "subtitle": "UCLA · Senior · Cognitive Science & Data Science Engineering",
+  "subtitle": "UCLA | Senior | Cognitive Science & Data Science Engineering",
   "description": "My work focuses on Human-Centered AI, combining human-computer interaction and artificial intelligence to explore how AI systems can support human workflows, decision-making, and collaboration across various application domains.",
   "current": [
     { "role": "Undergraduate Researcher", "org": "UCLA HCI Research" },
     { "role": "Co-President", "org": "ACM AI at UCLA" }
   ],
   "contact": {
-    "email": "serenacjs@g.ucla.edu",
+    "email": "serena.js.chang@gmail.com",
     "linkedin": "https://www.linkedin.com/in/serena-chang-878005245",
     "scholar": "https://scholar.google.com/citations?user=30bGPfkAAAAJ&hl=en&oi=ao",
     "github": "https://github.com/serenacjs",

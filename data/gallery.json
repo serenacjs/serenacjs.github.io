@@ -1,8 +1,8 @@
 [
-  { "src": "/images/pfp/royce_formal.jpeg", "caption": "Royce Hall", "category": "academic" },
-  { "src": "/images/pfp/garden.png", "caption": "Garden", "category": "life" },
-  { "src": "/images/pfp/getty_ctr.jpeg", "caption": "Getty Center", "category": "life" },
-  { "src": "/images/pfp/river.jpeg", "caption": "River", "category": "life" },
-  { "src": "/images/pfp/getty_villa.jpeg", "caption": "Getty Villa", "category": "life" },
-  { "src": "/images/pfp/jumpy.jpeg", "caption": "Jump!", "category": "life" }
+  { "src": "/images/pfp/royce_formal.jpeg", "caption": "Royce Hall", "category": "headshot" },
+  { "src": "/images/pfp/garden.png", "caption": "UCLA Botanical Garden", "category": "headshot" },
+  { "src": "/images/pfp/getty_ctr.jpeg", "caption": "Getty Center", "category": "snapshot" },
+  { "src": "/images/pfp/river.jpeg", "caption": "Study Abroad in Taiwan", "category": "snapshot" },
+  { "src": "/images/pfp/getty_villa.jpeg", "caption": "Getty Villa", "category": "snapshot" },
+  { "src": "/images/pfp/jumpy.jpeg", "caption": "Between Classes", "category": "snapshot" }
 ]

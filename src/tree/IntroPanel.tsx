@@ -1,4 +1,4 @@
-import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUp, GraduationCap, Mail, Minus } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUp, GraduationCap, Mail } from 'lucide-react';
 import about from '../../data/about.json';
 
 interface IntroPanelProps {
@@ -14,12 +14,15 @@ export default function IntroPanel({ open, onToggle }: IntroPanelProps) {
   return (
     <section className={`intro ${open ? 'is-open' : ''}`} aria-label="About Serena">
       <header className="intro-header">
-        <p className="intro-greeting">{about.greeting}</p>
+        {/* "← back" fades in where the greeting was once About me is open */}
+        <div className="intro-top">
+          <p className="intro-greeting">{about.greeting}</p>
+          <button type="button" className="intro-back" onClick={() => onToggle(false)} aria-label="Back, hide about me" tabIndex={open ? 0 : -1}>
+            <ArrowLeft size={16} strokeWidth={1.4} /> back
+          </button>
+        </div>
         <div className="intro-name-row">
           <h1 className="intro-name">{about.name}.</h1>
-          <button type="button" className="intro-collapse" onClick={() => onToggle(false)} aria-label="Hide about me" tabIndex={open ? 0 : -1}>
-            <Minus size={16} strokeWidth={1.5} />
-          </button>
         </div>
         <button type="button" className="intro-about-btn" onClick={() => onToggle(true)} aria-expanded={open} tabIndex={open ? -1 : 0}>
           About me <ArrowRight size={16} strokeWidth={1.4} />
@@ -34,12 +37,12 @@ export default function IntroPanel({ open, onToggle }: IntroPanelProps) {
           {about.description}
         </p>
         <div className="rise" style={rise(2)}>
-          <p className="intro-label">currently</p>
+          <p className="intro-label intro-label-body">Currently, I'm...</p>
           <ul className="intro-current">
             {about.current.map((item) => (
               <li key={item.role + item.org}>
                 <span>{item.role}</span>
-                <span className="intro-muted"> · {item.org}</span>
+                <span className="intro-muted"> @ {item.org}</span>
               </li>
             ))}
           </ul>
@@ -55,8 +58,8 @@ export default function IntroPanel({ open, onToggle }: IntroPanelProps) {
           </svg>
           <p className="intro-label">contact</p>
           <div className="intro-links">
-            <a href={`mailto:${c.email}`} tabIndex={open ? 0 : -1}>
-              <Mail size={14} strokeWidth={1.5} /> email
+            <a href={`mailto:${c.email}`} className="intro-email" tabIndex={open ? 0 : -1}>
+              <Mail size={14} strokeWidth={1.5} /> email: {c.email}
             </a>
             <a href={c.scholar} target="_blank" rel="noopener noreferrer" tabIndex={open ? 0 : -1}>
               <GraduationCap size={15} strokeWidth={1.5} /> google scholar

@@ -6,6 +6,8 @@ interface DetailPanelProps {
   seal: string;
   origin: { x: number; y: number };
   onClose: () => void;
+  /** optional element at the right end of the title row */
+  headerAction?: ReactNode;
   children: ReactNode;
 }
 
@@ -13,7 +15,7 @@ interface DetailPanelProps {
  * Full-screen sheet inset from the window edges. It grows out of the lantern that was clicked,
  * and closes with the X, the Esc key, or a click on the paper around it.
  */
-export default function DetailPanel({ title, seal, origin, onClose, children }: DetailPanelProps) {
+export default function DetailPanel({ title, seal, origin, onClose, headerAction, children }: DetailPanelProps) {
   const [phase, setPhase] = useState<'enter' | 'open' | 'exit'>('enter');
   const closeBtn = useRef<HTMLButtonElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
@@ -69,6 +71,7 @@ export default function DetailPanel({ title, seal, origin, onClose, children }: 
             <span className="panel-seal" aria-hidden="true">
               {seal}
             </span>
+            {headerAction ? <div className="panel-header-action">{headerAction}</div> : null}
           </header>
           {children}
         </div>

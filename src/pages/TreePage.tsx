@@ -3,7 +3,7 @@ import PaperBackground from '../tree/PaperBackground';
 import TreeScene from '../tree/TreeScene';
 import IntroPanel from '../tree/IntroPanel';
 import DetailPanel from '../tree/DetailPanel';
-import { ExperienceContent, GalleryContent } from '../tree/PanelContent';
+import { ExperienceContent, GalleryContent, ScholarLink } from '../tree/PanelContent';
 import { lanternById, type LanternId } from '../tree/sections';
 import '../tree/tree.css';
 
@@ -42,7 +42,9 @@ export default function TreePage() {
       <IntroPanel open={aboutOpen} onToggle={setAboutOpen} />
 
       {active && def ? (
-        <DetailPanel title={def.title} seal={def.seal} origin={active.origin} onClose={() => setActive(null)}>
+        <DetailPanel title={def.title} seal={def.seal} origin={active.origin} onClose={() => setActive(null)}
+          headerAction={def.id === 'research' ? <ScholarLink /> : undefined}
+        >
           {def.id === 'gallery' ? <GalleryContent /> : <ExperienceContent category={def.category!} />}
         </DetailPanel>
       ) : null}

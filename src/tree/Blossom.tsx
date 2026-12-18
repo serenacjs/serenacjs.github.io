@@ -5,7 +5,7 @@ export interface BlossomSpec {
   y: number;
   r: number;
   rot: number;
-  tone: 'pink' | 'white' | 'blush';
+  tone: 'pink' | 'white' | 'blush' | 'lightRed' | 'paleRed'; // the red tones are for blossoms painted on the lanterns
   kind: 'bloom' | 'bud';
   jitter: number[]; // per-petal random values in [0, 1)
 }
@@ -14,7 +14,11 @@ const FILL = {
   pink: '#f2b6c1',
   blush: '#f8d3d9',
   white: '#fffaf4',
+  lightRed: '#f4a59c',
+  paleRed: '#f8c3bb',
 } as const;
+
+const isRed = (tone: BlossomSpec['tone']) => tone === 'lightRed' || tone === 'paleRed';
 
 /** One cherry-blossom petal pointing along +x, with the little notch at its tip. */
 function petalPath(r: number) {
@@ -34,7 +38,7 @@ function Blossom({ x, y, r, rot, tone, kind, jitter }: BlossomSpec) {
       <g transform={`translate(${x} ${y}) rotate(${rot})`}>
         <path
           d={`M0 0 Q${r * 0.5} ${-r * 0.55} ${r * 1.1} 0 Q${r * 0.5} ${r * 0.55} 0 0Z`}
-          fill={tone === 'white' ? FILL.blush : FILL.pink}
+          fill={isRed(tone) ? FILL[tone] : tone === 'white' ? FILL.blush : FILL.pink}
           stroke="#7d4b4f"
           strokeWidth={0.7}
           strokeOpacity={0.55}
@@ -66,7 +70,7 @@ function Blossom({ x, y, r, rot, tone, kind, jitter }: BlossomSpec) {
           </g>
         );
       })}
-      <circle r={r * 0.17} fill={tone === 'white' ? '#f0a3b0' : '#d9707f'} />
+      <circle r={r * 0.17} fill={isRed(tone) ? '#c9473a' : tone === 'white' ? '#f0a3b0' : '#d9707f'} />
       {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
         const a = (i * 45 + jitter[0] * 30) * (Math.PI / 180);
         const len = r * (0.34 + ((jitter[(i % 5)] ?? 0.5) * 0.12));

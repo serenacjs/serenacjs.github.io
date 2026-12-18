@@ -1,4 +1,5 @@
 import { ExternalLink } from 'lucide-react';
+import about from '../../data/about.json';
 import sectionsData from '../../data/experience_detail.json';
 import galleryData from '../../data/gallery.json';
 
@@ -21,7 +22,7 @@ interface ExperienceSection {
 interface GalleryItem {
   src: string;
   caption?: string;
-  category: 'academic' | 'life';
+  category: 'headshot' | 'snapshot';
 }
 
 const sections = sectionsData as ExperienceSection[];
@@ -104,8 +105,17 @@ function Photos({ title, items }: { title: string; items: GalleryItem[] }) {
 export function GalleryContent() {
   return (
     <div className="gallery">
-      <Photos title="Academic & Career" items={gallery.filter((g) => g.category === 'academic')} />
-      <Photos title="Life & Fun" items={gallery.filter((g) => g.category === 'life')} />
+      <Photos title="Headshots" items={gallery.filter((g) => g.category === 'headshot')} />
+      <Photos title="Snapshots" items={gallery.filter((g) => g.category === 'snapshot')} />
     </div>
+  );
+}
+
+/** Google Scholar link shown at the right end of the Research panel's title row. */
+export function ScholarLink() {
+  return (
+    <a className="entry-link scholar-link" href={about.contact.scholar} target="_blank" rel="noopener noreferrer">
+      <ExternalLink size={13} strokeWidth={1.6} /> Google Scholar
+    </a>
   );
 }

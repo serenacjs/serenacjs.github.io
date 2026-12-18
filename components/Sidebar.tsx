@@ -100,13 +100,13 @@ export default function Sidebar() {
             <p className="text-xs uppercase tracking-[0.28em] text-[color:var(--muted)]">contact</p>
             <div className="mt-4 space-y-3 text-sm text-[color:var(--accent-deep)]">
               <a
-                href="mailto:serenacjs@g.ucla.edu"
+                href="mailto:serena.js.chang@gmail.com"
                 className="flex items-center gap-3 transition hover:opacity-70"
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[color:var(--accent-soft)]">
                   <Mail size={15} />
                 </span>
-                <span>serenacjs@g.ucla.edu</span>
+                <span>serena.js.chang@gmail.com</span>
               </a>
               <a
                 href="https://www.linkedin.com/in/serena-chang-878005245"
