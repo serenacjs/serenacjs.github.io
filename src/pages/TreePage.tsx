@@ -15,15 +15,25 @@ const PETALS = [
   { left: '15%', delay: '-17s', dur: '24s', size: 6 },
 ];
 
+// lantern tags stay hidden until About me has been opened; kept in memory only, so a reload resets it
+let aboutSeenThisLoad = false;
+
 export default function TreePage() {
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [aboutSeen, setAboutSeen] = useState(aboutSeenThisLoad);
   const [active, setActive] = useState<{ id: LanternId; origin: { x: number; y: number } } | null>(null);
 
   const open = useCallback((id: LanternId, origin: { x: number; y: number }) => setActive({ id, origin }), []);
+  const toggleAbout = useCallback((next: boolean) => {
+    setAboutOpen(next);
+    if (!next) return;
+    aboutSeenThisLoad = true;
+    setAboutSeen(true);
+  }, []);
   const def = active ? lanternById(active.id) : null;
 
   return (
-    <div className="tree-page">
+    <div className={`tree-page ${aboutSeen ? 'show-tags' : ''}`}>
       <PaperBackground />
 
       <div className="tree-stage">
@@ -39,7 +49,9 @@ export default function TreePage() {
         </div>
       </div>
 
-      <IntroPanel open={aboutOpen} onToggle={setAboutOpen} />
+      <IntroPanel open={aboutOpen} onToggle={toggleAbout} />
+
+      <p className={`last-updated ${active ? 'panel-open' : ''}`}>Last updated: December 2026</p>
 
       {active && def ? (
         <DetailPanel title={def.title} seal={def.seal} origin={active.origin} onClose={() => setActive(null)}

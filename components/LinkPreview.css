@@ -1,0 +1,53 @@
+.link-preview {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(47, 38, 32, 0.35);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.2s;
+}
+.link-preview:hover,
+.link-preview:focus-visible {
+  text-decoration-color: currentColor;
+}
+.link-preview-card {
+  position: fixed;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+  background: #fbf6ec;
+  border: 1px solid rgba(47, 38, 32, 0.18);
+  border-radius: 6px;
+  box-shadow: 0 14px 36px rgba(70, 50, 30, 0.2);
+  color: #2f2620;
+  font-family: 'Inter', sans-serif;
+  animation: link-preview-in 0.2s ease-out;
+}
+.link-preview-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: top;
+}
+.link-preview-text {
+  display: block;
+  padding: 0.6rem 0.75rem 0.7rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+.link-preview-url {
+  display: block;
+  font-size: 0.72rem;
+  color: rgba(47, 38, 32, 0.7);
+}
+/* one link focused, another hovered: show only the newest card */
+.link-preview-card:has(~ .link-preview-card) {
+  display: none;
+}
+@keyframes link-preview-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .link-preview-card { animation: none; }
+}

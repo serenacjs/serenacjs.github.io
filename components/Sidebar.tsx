@@ -1,6 +1,6 @@
 import { useState, type MouseEvent } from 'react';
 import { NavLink } from 'react-router-dom';
-import { ArrowDownToLine, GraduationCap, Mail } from 'lucide-react';
+import { ExternalLink, GraduationCap, Mail } from 'lucide-react';
 
 const images = [
   '/images/pfp/royce_formal.jpeg',
@@ -146,13 +146,14 @@ export default function Sidebar() {
 
           <a
             href="/files/Jiasyuan_Chang_Resume.pdf"
-            download
+            target="_blank"
+            rel="noopener noreferrer"
             className="group flex items-center justify-between border-t border-[color:var(--border)] pt-4 text-sm text-[color:var(--accent-deep)] transition hover:opacity-70"
           >
             <span className="flex flex-col">
               <span className="tracking-[0.2em] uppercase">Resume / CV</span>
             </span>
-            <ArrowDownToLine size={16} className="transition group-hover:translate-y-0.5" />
+            <ExternalLink size={16} className="transition group-hover:-translate-y-0.5" />
           </a>
         </div>
       </div>

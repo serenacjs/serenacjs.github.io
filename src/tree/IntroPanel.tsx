@@ -1,5 +1,6 @@
-import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUp, GraduationCap, Mail } from 'lucide-react';
+import { ExternalLink, ArrowLeft, ArrowRight, ArrowUp, GraduationCap, Mail } from 'lucide-react';
 import about from '../../data/about.json';
+import LinkPreview from '../../components/LinkPreview';
 
 interface IntroPanelProps {
   open: boolean;
@@ -22,7 +23,10 @@ export default function IntroPanel({ open, onToggle }: IntroPanelProps) {
           </button>
         </div>
         <div className="intro-name-row">
-          <h1 className="intro-name">{about.name}.</h1>
+          <div>
+            <h1 className="intro-name">{about.name}.</h1>
+            <p className="intro-alt-name">({about.altName})</p>
+          </div>
         </div>
         <button type="button" className="intro-about-btn" onClick={() => onToggle(true)} aria-expanded={open} tabIndex={open ? -1 : 0}>
           About me <ArrowRight size={16} strokeWidth={1.4} />
@@ -42,7 +46,10 @@ export default function IntroPanel({ open, onToggle }: IntroPanelProps) {
             {about.current.map((item) => (
               <li key={item.role + item.org}>
                 <span>{item.role}</span>
-                <span className="intro-muted"> @ {item.org}</span>
+                <span className="intro-muted">
+                  {' @ '}
+                  <LinkPreview label={item.org} href={item.link} image={item.preview} tabIndex={open ? 0 : -1} />
+                </span>
               </li>
             ))}
           </ul>
@@ -70,8 +77,8 @@ export default function IntroPanel({ open, onToggle }: IntroPanelProps) {
             <a href={c.github} target="_blank" rel="noopener noreferrer" tabIndex={open ? 0 : -1}>
               <img src="/icon/github.svg" alt="" /> github
             </a>
-            <a href={c.resume} download className="intro-resume" tabIndex={open ? 0 : -1}>
-              <ArrowDownToLine size={14} strokeWidth={1.5} /> resume / CV
+            <a href={c.resume} target="_blank" rel="noopener noreferrer" className="intro-resume" tabIndex={open ? 0 : -1}>
+              <ExternalLink size={14} strokeWidth={1.5} /> resume / CV
             </a>
           </div>
         </div>

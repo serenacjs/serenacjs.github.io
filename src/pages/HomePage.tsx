@@ -1,4 +1,6 @@
 import Sidebar from '../../components/Sidebar';
+import LinkPreview from '../../components/LinkPreview';
+import about from '../../data/about.json';
 import updatesData from '../../data/updates.json';
 import experienceData from '../../data/experience_brief.json';
 
@@ -28,7 +30,7 @@ export default function HomePage() {
 
         <main className="min-w-0 space-y-8 md:space-y-10">
           <section className="min-w-0 pt-8">
-            <p className="text-xs tracking-[0.34em] text-[color:var(--muted)]">Hello~~</p>
+            <p className="text-xs tracking-[0.34em] text-[color:var(--muted)]">{about.greeting}</p>
             <h1 className="mt-4 font-heading text-5xl leading-none text-[color:var(--accent-deep)] md:text-5xl md:text-5xl">
               Serena Chang
             </h1>
@@ -45,9 +47,11 @@ export default function HomePage() {
                 Currently, I'm...
               </p>
               <ul className="list-disc list-inside space-y-3 pl-4">
-                <li>Software Engineer Intern at Labcorp</li>
-                <li>Researcher in UCLA HCI Research</li>
-                <li>Co-President of ACM AI at UCLA</li>
+                {about.current.map((item) => (
+                  <li key={item.role + item.org}>
+                    {item.role} @ <LinkPreview label={item.org} href={item.link} image={item.preview} />
+                  </li>
+                ))}
               </ul>
             </div>
           </section>

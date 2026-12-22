@@ -1,4 +1,6 @@
 import { ExternalLink } from 'lucide-react';
+import AuthorList from '../../components/AuthorList';
+import EnlargeableImage from '../../components/EnlargeableImage';
 import about from '../../data/about.json';
 import sectionsData from '../../data/experience_detail.json';
 import galleryData from '../../data/gallery.json';
@@ -6,8 +8,10 @@ import galleryData from '../../data/gallery.json';
 interface ExperienceItem {
   id: string;
   name: string;
+  authors?: string[];
   company: string;
   dates: string;
+  venue?: string;
   tag?: string;
   description?: string;
   link?: string;
@@ -31,9 +35,13 @@ const gallery = galleryData as GalleryItem[];
 function Entry({ item }: { item: ExperienceItem }) {
   return (
     <article className={`entry ${item.image ? 'has-image' : ''}`}>
-      <p className="entry-dates">{item.dates}</p>
+      <div>
+        <p className="entry-dates">{item.dates}</p>
+        {item.venue ? <p className="entry-venue">{item.venue}</p> : null}
+      </div>
       <div className="entry-main">
         <h4 className="entry-name">{item.name}</h4>
+        <AuthorList authors={item.authors} className="entry-authors" />
         <p className="entry-company">{item.company}</p>
         {item.description ? <p className="entry-desc">{item.description}</p> : null}
         {item.link ? (
@@ -42,7 +50,7 @@ function Entry({ item }: { item: ExperienceItem }) {
           </a>
         ) : null}
       </div>
-      {item.image ? <img className="entry-image" src={item.image} alt={`${item.name} preview`} loading="lazy" /> : null}
+      {item.image ? <EnlargeableImage className="entry-image" src={item.image} alt={`${item.name} preview`} /> : null}
     </article>
   );
 }
@@ -90,7 +98,7 @@ function Photos({ title, items }: { title: string; items: GalleryItem[] }) {
           {items.map((g, i) => (
             <figure key={g.src} className="photo" style={{ ['--tilt' as string]: `${TILTS[i % TILTS.length]}deg` }}>
               <span className="photo-tape" aria-hidden="true" />
-              <img src={g.src} alt={g.caption ?? ''} loading="lazy" />
+              <EnlargeableImage src={g.src} alt={g.caption ?? 'Photo of Serena'} caption={g.caption} />
               {g.caption ? <figcaption>{g.caption}</figcaption> : null}
             </figure>
           ))}

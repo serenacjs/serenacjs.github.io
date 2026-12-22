@@ -5,8 +5,8 @@
   "subtitle": "UCLA | Senior | Cognitive Science & Data Science Engineering",
   "description": "My work focuses on Human-Centered AI, combining human-computer interaction and artificial intelligence to explore how AI systems can support human workflows, decision-making, and collaboration across various application domains.",
   "current": [
-    { "role": "Undergraduate Researcher", "org": "UCLA HCI Research" },
-    { "role": "Co-President", "org": "ACM AI at UCLA" }
+    { "role": "Undergraduate Researcher", "org": "UCLA HCI Research", "link": "https://hci.ucla.edu/", "preview": "/images/previews/ucla-hci.jpg" },
+    { "role": "Co-President", "org": "ACM AI at UCLA", "link": "https://ai.uclaacm.com/", "preview": "/images/previews/acm-ai.jpg" }
   ],
   "contact": {
     "email": "serena.js.chang@gmail.com",

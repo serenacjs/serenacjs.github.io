@@ -1,10 +1,14 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown, ExternalLink } from 'lucide-react';
+import AuthorList from './AuthorList';
+import EnlargeableImage from './EnlargeableImage';
 
 interface ExperienceCardProps {
   name: string;
+  authors?: string[];
   company: string;
   dates: string;
+  venue?: string;
   tag?: string;
   description?: string;
   link?: string;
@@ -13,8 +17,10 @@ interface ExperienceCardProps {
 
 export default function ExperienceCard({
   name,
+  authors,
   company,
   dates,
+  venue,
   tag,
   description,
   link,
@@ -43,15 +49,19 @@ export default function ExperienceCard({
             <h3 className="font-heading text-xl leading-tight text-[color:var(--accent-deep)]">
               {name}
             </h3>
+            <AuthorList authors={authors} className="text-sm text-[color:var(--foreground)]" />
             <p className="text-sm text-[color:var(--muted)]">{company}</p>
           </div>
 
         </div>
 
         <div className="flex shrink-0 items-start gap-3 pt-1">
-          <span className="text-xs uppercase tracking-[0.22em] text-[color:var(--muted)] text-right">
-            {dates}
-          </span>
+          <div className="flex flex-col gap-1 text-right">
+            <span className="text-xs uppercase tracking-[0.22em] text-[color:var(--muted)]">{dates}</span>
+            {venue ? (
+              <span className="text-sm font-medium text-[color:var(--accent-deep)]">{venue}</span>
+            ) : null}
+          </div>
 
           <ChevronDown
             className={[
@@ -101,10 +111,11 @@ export default function ExperienceCard({
 
             {image ? (
               <div className="w-full overflow-hidden rounded-2xl border border-[color:var(--border)] bg-white/60">
-                <img
+                <EnlargeableImage
                   src={image}
                   alt={`${name} preview`}
-                  className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]"
+                  tabIndex={isExpanded ? 0 : -1}
+                  imgClassName="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]"
                 />
               </div>
             ) : null}

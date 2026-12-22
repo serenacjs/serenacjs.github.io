@@ -36,7 +36,7 @@ export default function Lantern({ id, label, x, y, length, size, delay, decor = 
   const cy = bodyTop + H / 2;
   const bodyBottom = bodyTop + H;
   const botCapBottom = bodyBottom + capH - 1.5;
-  const labelW = label.length * 8.4 + 30;
+  const labelW = label.length * 8.4 + 20;
 
   // body profile: half-width at u in [-1, 1] (top to bottom). A superellipse, so the paper
   // stays full through the middle and rolls in flat under each cap like a real globe lantern.
@@ -211,7 +211,7 @@ export default function Lantern({ id, label, x, y, length, size, delay, decor = 
         {/* invisible, generous hit area */}
         <rect x={-W / 2 - 8} y={capTop - 10} width={W + 16} height={tasselEnd + 6 - capTop + 10} fill="transparent" />
 
-        {/* label that floats up on hover */}
+        {/* label: visibility is controlled by .show-tags and hover in tree.css */}
         <g className="lantern-label" transform={`translate(0 ${capTop - 22})`}>
           <g className="lantern-label-inner">
             <rect x={-labelW / 2} y={-13} width={labelW} height={26} rx={13} fill="#fbf6ea" stroke="#3a2a21" strokeWidth={1} filter="url(#rough)" />

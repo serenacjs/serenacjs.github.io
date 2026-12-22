@@ -1,7 +1,7 @@
 [
   {
     "id": "1",
-    "title": "Undergrad Researcher",
+    "title": "Undergraduate Researcher",
     "organization": "UCLA HCI Research",
     "dates": "Oct 2024 - Present",
     "link": "https://hci.ucla.edu/#projects"
@@ -10,14 +10,14 @@
     "id": "2",
     "title": "Software Engineer Intern",
     "organization": "Labcorp",
-    "dates": "Jun 2026 - Sept 2026",
+    "dates": "Jun 2026 - Sep 2026",
     "link": "https://www.labcorp.com/"
   },
   {
     "id": "4",
     "title": "Research Assistant",
     "organization": "NTU HCI Lab",
-    "dates": "June 2024 - Sept 2024",
+    "dates": "Jun 2024 - Sep 2024",
     "link": "https://ntuhci.org/"
   }
 ]

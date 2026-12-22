@@ -3,12 +3,15 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import ExperienceCard from './ExperienceCard';
+import { LANTERNS } from '../src/tree/sections';
 
 interface ExperienceItem {
   id: string;
   name: string;
+  authors?: string[];
   company: string;
   dates: string;
+  venue?: string;
   tag?: string;
   description?: string;
   link?: string;
@@ -30,7 +33,10 @@ type ResearchBuckets = {
   past: ExperienceItem[];
 };
 
+/** Same heading as the matching lantern's panel in the tree view. */
 function getSectionLabel(category: string) {
+  const lantern = LANTERNS.find((l) => l.category === category);
+  if (lantern) return lantern.title;
   return category.toLowerCase().replace(/(^|\s)\S/g, (letter) => letter.toUpperCase());
 }
 
@@ -118,7 +124,7 @@ export default function ExperienceSections({ sections }: ExperienceSectionsProps
               onClick={() => toggleSection(section.category)}
               className="flex w-full items-start justify-between gap-4 text-left"
               aria-expanded={isOpen}
-              aria-label={isOpen ? `Collapse ${section.category}` : `Expand ${section.category}`}
+              aria-label={isOpen ? `Collapse ${sectionLabel}` : `Expand ${sectionLabel}`}
             >
               <div className="">
                 <h2 className="font-heading text-2xl text-[color:var(--accent-deep)] sm:text-2xl">
@@ -140,7 +146,7 @@ export default function ExperienceSections({ sections }: ExperienceSectionsProps
                   <>
                     <SectionCard title='Published' items={researchBuckets.published} />
                     <SectionCard title='Ongoing' items={researchBuckets.ongoing} />
-                    <SectionCard title="Past Research" items={researchBuckets.past} />
+                    <SectionCard title="Past" items={researchBuckets.past} />
                   </>
                 ) : (
                   <div className="divide-y divide-[color:var(--border)]">
