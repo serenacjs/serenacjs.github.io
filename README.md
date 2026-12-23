@@ -6,7 +6,7 @@ running locally: ```npm run dev```
 
 to put it online (builds, then pushes to the gh-pages branch): ``` npm run deploy ```
 
-**Pages**
+**PAGES**
 
 - `/`: the tree, click a lantern to open a section
 - `/home` and `/experience`: the classic version, get there with the toggle in the top right
