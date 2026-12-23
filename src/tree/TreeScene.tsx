@@ -1,289 +1,359 @@
-import { useMemo } from 'react';
-import Blossom, { type BlossomSpec } from './Blossom';
+import { memo, useMemo } from 'react';
+import Blossom, { petalPath, pose, sidePetals, type BlossomSpec } from './Blossom';
+import { TREE, spread, type Limb } from './branches';
 import Lantern from './Lantern';
-import { elbowPath, mulberry32, p, pathAt, pathTan, taperedPathOutline, type Cubic, type Path, type Pt } from './geometry';
+import { mulberry32, p, pathAt, pathTan, type Pt } from './geometry';
 import { LANTERNS, type LanternId } from './sections';
+import { SHOW_TRUNK, TrunkBark, buildTrunk } from './Trunk';
+import { SCENE_H, SCENE_W } from './useGround';
 
-/* ---------- the branch (viewBox 0 0 820 760) ----------
+/* The branches grow in branches.ts; this draws them, and dresses them in blossom:
+   - Buds sit on spurs: short woody pegs on the edge of a branch, leaning the way it grows. Lone buds
+     only come on young wood, and no stalk doubles back over the bark.
+   - Cherry flowers come in clusters from one bud, each on its own thin stalk that arches over with
+     the flower's weight. A flower faces the way its stalk points, so the middle of a cluster looks
+     at us and the outside is seen in profile.
+   - Flowers open from the older wood outward: full clusters on the branches, half-open flowers and
+     deep pink buds on the young twigs. Petals pale with age, so a cluster is mostly one colour.
+   - Old wood flowers too: buds asleep under the bark of the big limbs break straight through it,
+     in tight short-stalked tufts that face us (see limbTufts). They come in drifts, with late buds
+     still in their scales. The lower trunk stays bare. */
 
-   Built the way a cherry branch actually grows, and the way ink painters lay one in:
-   - Everything comes off ONE limb entering from the left, fanning out at different angles
-     (no separate parallel bars).
-   - Branches grow in short segments and turn slightly at each node, so they have elbows
-     instead of perfectly smooth arcs.
-   - Leonardo's rule: where a branch splits off, the parent gets thinner so that
-     parent² ≈ continuation² + side branch². Widths step down at forks, not just linearly.
-   - Side branches leave at an acute angle in the direction of growth, alternate sides,
-     and get shorter toward the tip; the leader stays dominant at every tip.
-   - Cherry flowers come in clusters of 2–5 from one point (on short spurs or straight off
-     older wood), with open space left between the clusters.
-*/
-
-interface Spec {
-  id: string;
-  from?: Pt; // the entering limb only
-  parent?: string;
-  at?: number; // where along the parent it starts (0..1 of the parent's length)
-  guide: [Pt, Pt, Pt]; // guide curve after the start: two control points and the end
-  w0: number;
-  w1: number; // tip width before the fork step-downs are applied
-  kink: number; // elbow strength
-  seg: number; // growth-segment length
-  tip?: { len: number; levels: number; side: number }; // how the tip splits into fine shoots
-  spurs: number; // chance of a flowering spur at each node
-  addOn?: boolean; // added later: grown from its own random stream, so the rest of the tree stays exactly as it was
+interface Cluster {
+  at: Pt; // on the edge of the wood
+  out: Pt; // the way the spur points
+  wood: number; // width of the branch there
+  size: 'spur' | 'tip' | 'bark' | 'twig';
 }
 
-/* The two main branches (A, the thick limb, and B, the long upper branch) rise toward the top
-   middle; B reaches further, over the intro. Lower branches angle toward the intro text. */
-const SPECS: Spec[] = [
-  { id: 'A', from: p(-40, 300), guide: [p(240, 294), p(470, 278), p(630, 200)], w0: 58, w1: 15, kink: 0.08, seg: 75, tip: { len: 58, levels: 2, side: 1 }, spurs: 0.45 },
-  // a smaller branch rising off the limb near the left edge, filling the top-left corner
-  { id: 'J', parent: 'A', at: 0.07, guide: [p(20, 210), p(46, 118), p(150, 52)], w0: 13, w1: 3, kink: 0.15, seg: 46, tip: { len: 40, levels: 1, side: -1 }, spurs: 0.55, addOn: true },
-  { id: 'B', parent: 'A', at: 0.17, guide: [p(250, 170), p(560, 86), p(880, 22)], w0: 28, w1: 5, kink: 0.12, seg: 62, tip: { len: 56, levels: 2, side: 1 }, spurs: 0.55 },
-  { id: 'C', parent: 'A', at: 0.3, guide: [p(300, 326), p(370, 374), p(460, 398)], w0: 18, w1: 3.5, kink: 0.13, seg: 50, tip: { len: 48, levels: 2, side: 1 }, spurs: 0.6 },
-  { id: 'F', parent: 'B', at: 0.2, guide: [p(240, 120), p(320, 44), p(530, 24)], w0: 13, w1: 3, kink: 0.15, seg: 48, tip: { len: 44, levels: 1, side: 1 }, spurs: 0.6 },
-  { id: 'H', parent: 'F', at: 0.55, guide: [p(380, 64), p(420, 78), p(458, 78)], w0: 5, w1: 1.6, kink: 0.12, seg: 30, tip: { len: 24, levels: 1, side: 1 }, spurs: 0.4 },
-  { id: 'D', parent: 'A', at: 0.55, guide: [p(440, 290), p(510, 312), p(590, 322)], w0: 11, w1: 2.4, kink: 0.15, seg: 44, tip: { len: 36, levels: 1, side: 1 }, spurs: 0.6 },
-  { id: 'I', parent: 'A', at: 0.71, guide: [p(482, 226), p(496, 200), p(520, 182)], w0: 6, w1: 1.6, kink: 0.1, seg: 30, tip: { len: 20, levels: 1, side: -1 }, spurs: 0 },
-  { id: 'E', parent: 'B', at: 0.6, guide: [p(570, 112), p(620, 120), p(676, 128)], w0: 7, w1: 1.8, kink: 0.15, seg: 40, tip: { len: 28, levels: 1, side: 1 }, spurs: 0.5 },
-  { id: 'G', parent: 'A', at: 0.85, guide: [p(600, 252), p(640, 282), p(688, 300)], w0: 7, w1: 1.8, kink: 0.15, seg: 40, tip: { len: 28, levels: 1, side: 1 }, spurs: 0.5 },
-];
+const BARE = 25; // wood thicker than this has no spurs, only tufts out of the bark
+const BARE_BELOW = 312; // no tufts lower than this, under the big limb
+const THIN_BELOW = 160; // on the trunk, every other tuft below this is left out
+const TRUNK_BARE = 245; // and all of them below this
+const YOUNG = 9; // and thicker than this, no lone buds
 
-interface Limb {
-  id: string;
-  path: Path;
-  depth: number; // 0 = entering limb, 1 = off it, … ; fine shoots are 10+
-  width: (t: number) => number;
-  kind: 'limb' | 'shoot' | 'spur';
-}
-
-const seedOf = (s: string) => [...s].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619), 2166136261);
-const smooth = (e0: number, e1: number, x: number) => {
-  const u = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
-  return u * u * (3 - 2 * u);
-};
-
-/** Width profile: a gentle taper, stepped down after every branch that leaves (Leonardo's rule). */
-function widthFn(w0: number, w1: number, kids: { t: number; w: number }[]) {
-  const base = (t: number) => w0 + (w1 - w0) * t;
-  const steps = [...kids].sort((x, y) => x.t - y.t);
-  return (t: number) => {
-    let w = base(t);
-    let k = 1;
-    for (const c of steps) {
-      if (t <= c.t - 0.01) break;
-      const here = base(c.t) * k;
-      const after = Math.sqrt(Math.max(0.45, 1 - (c.w / here) ** 2)); // never thinner than ~2/3 in one step
-      k *= 1 - (1 - after) * smooth(c.t - 0.01, c.t + 0.06, t);
-    }
-    return w * k;
-  };
-}
-
-function buildSkeleton() {
-  const byId = new Map<string, { spec: Spec; path: Path; depth: number }>();
-  for (const s of SPECS) {
-    const parent = s.parent ? byId.get(s.parent)! : undefined;
-    const start = parent ? pathAt(parent.path, s.at!) : s.from!;
-    const guide: Cubic = [start, ...s.guide];
-    byId.set(s.id, { spec: s, path: elbowPath(guide, mulberry32(seedOf(s.id)), s.seg, s.kink), depth: parent ? parent.depth + 1 : 0 });
-  }
-  const limbs = new Map<string, Limb>();
-  for (const [id, { spec, path, depth }] of byId) {
-    const kids = SPECS.filter((c) => c.parent === id).map((c) => ({ t: c.at!, w: c.w0 }));
-    limbs.set(id, { id, path, depth, width: widthFn(spec.w0, spec.w1, kids), kind: 'limb' });
-  }
-  return limbs;
-}
-
-const SKELETON = buildSkeleton();
-const limb = (id: string) => SKELETON.get(id)!;
-
-/** A short tapering shoot from `s` heading along angle `ang`, curving gently. */
-function shoot(s: Pt, startTan: Pt, ang: number, len: number, rng: () => number): Path {
-  const dir = { x: Math.cos(ang), y: Math.sin(ang) };
-  const bend = (rng() - 0.5) * len * 0.3;
-  const e = p(s.x + dir.x * len, s.y + dir.y * len);
-  const guide: Cubic = [
-    s,
-    p(s.x + startTan.x * len * 0.3, s.y + startTan.y * len * 0.3), // leaves along the parent's line, so the joint flows
-    p(s.x + dir.x * len * 0.7 - dir.y * bend, s.y + dir.y * len * 0.7 + dir.x * bend),
-    e,
-  ];
-  return elbowPath(guide, rng, Math.max(14, len / 2), 0.1);
-}
-
-/** Nearest distance from q to any limb other than `skip`, minus that limb's half width. */
-function clearance(q: Pt, limbs: Limb[], skip: Limb) {
-  let best = Infinity;
-  for (const l of limbs) {
-    if (l === skip) continue;
-    const n = Math.max(8, Math.round(l.path.len / 10));
-    for (let i = 0; i <= n; i++) {
-      const t = i / n;
-      const a = pathAt(l.path, t);
-      best = Math.min(best, Math.hypot(a.x - q.x, a.y - q.y) - l.width(t) / 2);
-    }
-  }
-  return best;
-}
-
-interface Growth {
-  limbs: Limb[];
-  clusters: { at: Pt; out: Pt; size: 'spur' | 'tip' | 'bark' }[];
+/** How far the real edge of the wood is from the middle of a branch. Joints swell, so it can be further than half the width. */
+function edgeFrom(q: Pt, out: Pt, w: number) {
+  if (w < 4) return w / 2; // twigs are drawn on their own, at their own width
+  let d = 0;
+  while (d < w && TREE.clear(p(q.x + out.x * d, q.y + out.y * d)) < 0) d += 0.5;
+  return d;
 }
 
 /**
- * Fine shoots at every tip (the leader carries on, usually one shorter side shoot splits off,
- * and only the leader splits again), plus short flowering spurs at the growth nodes.
+ * Flowers for every branch: full clusters where there is room, then young ones at the tips and in
+ * between, then buds tight against the bark. Each keeps its distance from the ones
+ * already there, so the wood still shows.
  */
-function grow(strings: { x: number; y: number }[], specs: Spec[], rng: () => number, others: Limb[] = []): Growth {
-  const own = specs.map((s) => limb(s.id));
-  const all: Limb[] = [...others, ...own];
-  const clusters: Growth['clusters'] = [];
-  const nearString = (q: Pt) => strings.some((s) => q.y > s.y - 4 && Math.abs(q.x - s.x) < 16);
-
-  const tipOf = (parent: Limb, len: number, levels: number, side: number, depth: number) => {
-    const s = pathAt(parent.path, 1);
-    const tan = pathTan(parent.path, 1);
-    const base = Math.atan2(tan.y, tan.x);
-    const w = parent.width(1);
-    const sideSign = rng() < 0.8 ? side : -side;
-    const shoots = [{ da: (rng() - 0.5) * 0.3 - 0.06, l: len * (0.85 + rng() * 0.25), w, leader: true }];
-    if (rng() < 0.85) shoots.push({ da: sideSign * (0.5 + rng() * 0.4), l: len * (0.4 + rng() * 0.25), w: w * 0.62, leader: false });
-    for (const sh of shoots) {
-      const path = shoot(s, tan, base + sh.da, sh.l, rng);
-      const last = depth >= levels || !sh.leader;
-      const tipW = last ? 0.5 : Math.max(0.9, sh.w * 0.55);
-      const child: Limb = { id: `${parent.id}>`, path, depth: 10 + depth, width: (t) => sh.w + (tipW - sh.w) * t ** 0.85, kind: 'shoot' };
-      all.push(child);
-      if (!last) tipOf(child, len * 0.6, levels, side, depth + 1);
-      else {
-        const e = pathAt(path, 1);
-        if (e.x > 0 && e.y > 0) clusters.push({ at: e, out: pathTan(path, 1), size: 'tip' });
+function dress(limbs: Limb[], strings: Pt[], rng: () => number): Cluster[] {
+  const found: Cluster[] = [];
+  const free = (at: Pt, gap: number, side: number) =>
+    at.x > -8 && at.y > -8 &&
+    !strings.some((s) => at.y > s.y - 4 && Math.abs(at.x - s.x) < side) &&
+    !found.some((o) => Math.hypot(o.at.x - at.x, o.at.y - at.y) < gap);
+  const passes: { size: Cluster['size']; gap: number }[] = [{ size: 'spur', gap: 35 }, { size: 'tip', gap: 27 }, { size: 'twig', gap: 17 }];
+  for (const { size, gap } of passes) {
+    if (size === 'tip') {
+      for (const l of limbs) {
+        const at = pathAt(l.path, 1);
+        if (free(at, 19, 14)) found.push({ at, out: pathTan(l.path, 1), wood: l.width(1), size: 'tip' });
       }
     }
-  };
-  for (const s of specs) if (s.tip) tipOf(limb(s.id), s.tip.len, s.tip.levels, s.tip.side, 1);
-
-  // spurs and flowers on the wood itself, at the growth nodes
-  for (const s of specs) {
-    const l = limb(s.id);
-    let sign = rng() < 0.5 ? -1 : 1;
-    for (const t of l.path.nodes) {
-      sign = -sign;
-      if (t < 0.12) continue;
-      const q = pathAt(l.path, t);
-      const tan = pathTan(l.path, t);
-      const half = l.width(t) / 2;
-      if (rng() < s.spurs) {
-        // leave at 35–60° on alternating sides; flowering shoots favour growing upward
-        let side = sign;
-        const normalY = tan.x * side; // y of the side normal
-        if (normalY > 0.3 && rng() < 0.6) side = -side;
-        const ang = Math.atan2(tan.y, tan.x) + side * (0.6 + rng() * 0.45);
-        const len = (16 + rng() * 20) * (1 - 0.35 * t);
-        const startPt = { x: q.x + -tan.y * side * half * 0.6, y: q.y + tan.x * side * half * 0.6 };
-        const path = shoot(startPt, tan, ang, len, rng);
-        const e = pathAt(path, 1);
-        if (e.x < 0 || e.y < 4 || nearString(e) || clearance(e, all, l) < 10) continue;
-        all.push({ id: `${s.id}~`, path, depth: 20, width: (u) => 2.8 + (0.6 - 2.8) * u, kind: 'spur' });
-        clusters.push({ at: e, out: pathTan(path, 1), size: 'spur' });
-      } else if (rng() < 0.35) {
-        // flowers straight off older wood, on the upper side
-        const up = tan.x >= 0 ? { x: tan.y, y: -tan.x } : { x: -tan.y, y: tan.x };
-        const at = { x: q.x + up.x * (half + 2), y: q.y + up.y * (half + 2) };
-        if (at.y > 4 && !nearString(at) && clearance(at, all, l) > 12) clusters.push({ at, out: up, size: 'bark' });
+    for (const l of limbs) {
+      const steps = Math.floor(l.path.len / 6);
+      for (let i = 1; i < steps; i++) {
+        const t = (i + rng() * 0.8) / steps;
+        const up = rng() < 0.7; // mostly on the side that gets the light
+        const w = l.width(t);
+        if (w > (size === 'twig' ? YOUNG : BARE) || (size === 'spur' && w < 2.2)) continue;
+        const [q, tan] = [pathAt(l.path, t), pathTan(l.path, t)];
+        const side = (tan.x >= 0 ? 1 : -1) * (up ? 1 : -1);
+        const out = { x: tan.y * side, y: -tan.x * side };
+        const edge = edgeFrom(q, out, w);
+        if (edge > w / 2 + 2.5) continue; // in the crook of a joint
+        const at = p(q.x + out.x * edge, q.y + out.y * edge);
+        if (!free(at, gap, size === 'twig' ? 7 : 18)) continue;
+        const lean = p((out.x + tan.x * 0.6) / 1.166, (out.y + tan.y * 0.6) / 1.166);
+        if ([5, 10].some((d) => TREE.clear(p(at.x + lean.x * d, at.y + lean.y * d)) < 2)) continue; // room to grow, clear of other branches
+        found.push({ at, out: lean, wood: w, size });
       }
     }
   }
-  return { limbs: all.slice(others.length), clusters };
+  return found;
 }
 
-/** Clusters of 1–4 blossoms (with the odd bud) radiating from one point. */
-function makeBlossoms(clusters: Growth['clusters'], rng: () => number): BlossomSpec[] {
-  const out: BlossomSpec[] = [];
-  const pickTone = (): BlossomSpec['tone'] => {
-    const v = rng();
-    return v < 0.45 ? 'pink' : v < 0.75 ? 'white' : 'blush';
-  };
-  const add = (x: number, y: number, r: number, kind: BlossomSpec['kind'] = 'bloom') =>
-    out.push({ x, y, r, rot: rng() * 360, tone: pickTone(), kind, jitter: [rng(), rng(), rng(), rng(), rng()] });
+const TONES: BlossomSpec['tone'][] = ['pink', 'blush', 'white']; // youngest to oldest
+
+/** A spur: a stub of wood, flared where it leaves the branch and blunt at the end. */
+function spurPath(at: Pt, out: Pt, len: number, base: number, tip: number) {
+  const q = (along: number, across: number) => `${(at.x + out.x * along - out.y * across).toFixed(2)} ${(at.y + out.y * along + out.x * across).toFixed(2)}`;
+  return `M${q(-1.6, base)} Q${q(len * 0.25, tip)} ${q(len, tip)} Q${q(len + 0.7, 0)} ${q(len, -tip)} Q${q(len * 0.25, -tip)} ${q(-1.6, -base)}Z`;
+}
+
+/** Clusters of blossoms and buds, each on its own stalk, fanned out from one bud and nodding a little. */
+function makeBlossoms(clusters: Cluster[], rng: () => number) {
+  const blooms: BlossomSpec[] = [];
+  const behind: BlossomSpec[] = []; // drawn before the wood
+  const stalks: string[] = [];
+  const spurs: string[] = []; // the stubs of wood the stalks come out of
+  const f = (n: number) => n.toFixed(1);
 
   for (const c of clusters) {
     const v = rng();
-    const count =
-      c.size === 'tip' ? (v < 0.45 ? 1 : 0) : c.size === 'spur' ? (v < 0.35 ? 3 : v < 0.85 ? 2 : 1) : v < 0.5 ? 2 : 1;
-    const base = Math.atan2(c.out.y, c.out.x);
-    for (let i = 0; i < count; i++) {
-      const a = base + (rng() - 0.5) * 2.2;
-      const d = i === 0 ? 4 + rng() * 4 : 12 + rng() * 8;
-      add(c.at.x + Math.cos(a) * d, c.at.y + Math.sin(a) * d, (i === 0 ? 15 : 12) + rng() * 7);
-    }
-    if (count === 0 || rng() < 0.3) {
-      const a = base + (rng() - 0.5) * 1.6;
-      const d = count === 0 ? 1 : 14 + rng() * 5;
-      add(c.at.x + Math.cos(a) * d, c.at.y + Math.sin(a) * d, 3.5 + rng() * 2.5, 'bud');
-    }
+    const young = c.size === 'tip' || c.size === 'twig';
+    const kinds: BlossomSpec['kind'][] = young
+      ? c.size === 'twig'
+        ? v < 0.6 ? ['bud'] : v < 0.8 ? ['half'] : ['bud', 'bud']
+        : v < 0.2 ? ['bud', 'bloom', 'side'] : v < 0.45 ? ['bud', 'bloom', 'half'] : v < 0.6 ? ['side', 'bloom'] : v < 0.75 ? ['bloom', 'bud'] : v < 0.88 ? ['bud', 'half', 'bud'] : ['half']
+      : v < 0.3 ? ['side', 'bloom', 'bloom', 'bud']
+      : v < 0.6 ? ['half', 'bloom', 'bloom', 'side']
+      : v < 0.75 ? ['side', 'bloom', 'bloom']
+      : ['bud', 'bloom', 'bloom', 'bloom', 'side'];
+    if (rng() < 0.5) kinds.reverse();
+    const n = kinds.length;
+    const u = rng();
+    const age = young ? 0 : u < 0.4 ? 0 : u < 0.75 ? 1 : 2;
+    const peg = c.size === 'spur' ? 4.2 + rng() * 1.6 : c.size === 'tip' ? 2.4 : 2.2 + rng();
+    const tip = Math.min(1.25, Math.max(0.8, c.wood * 0.32));
+    const from = p(c.at.x + c.out.x * peg, c.at.y + c.out.y * peg);
+    // the fan opens the way the spur points; those on top tip slightly to the light
+    const base = Math.atan2(c.out.y - (c.out.y < 0.3 ? 0.2 : 0), c.out.x);
+    const step = n > 1 ? (young ? 0.6 + rng() * 0.45 : 2.7 / (n - 1)) : 0;
+    const own: (BlossomSpec & { front: number })[] = [];
+    kinds.forEach((kind, i) => {
+      let a = base + (i - (n - 1) / 2) * Math.min(step, 1.05) + (rng() - 0.5) * 0.25;
+      const open = kind === 'bloom' || kind === 'side';
+      const d = c.size === 'twig' ? 4 + rng() * 3 : young ? (open ? 12 : 7) + rng() * 8 : (open ? 17 : 19) + rng() * 5;
+      const sag = d * (0.16 + rng() * 0.16); // the flower's weight
+      // swing the stalk back toward the middle of the fan until it is clear of the wood
+      const blocked = () => [0.5, 1].some((u) => TREE.clear(p(from.x + Math.cos(a) * d * u, from.y + Math.sin(a) * d * u + sag * u * u)) < (u < 1 ? 1 : open ? 1 : 3));
+      for (let tries = 0; tries < 6 && blocked(); tries++) a += (base - a) * 0.3;
+      if ((young || !open) && blocked()) return; // it would lie on the bark
+      const e = p(from.x + Math.cos(a) * d, from.y + Math.sin(a) * d + sag);
+      const k = p(from.x + (Math.cos(base) * 0.25 + Math.cos(a) * 0.4) * d, from.y + (Math.sin(base) * 0.25 + Math.sin(a) * 0.4) * d);
+      const deg = (Math.atan2(e.y - k.y, e.x - k.x) * 180) / Math.PI; // the flower carries on along its stalk
+      const tone = kind === 'bud' ? 'deep' : TONES[Math.min(2, Math.max(0, age + (kind === 'half' ? -1 : rng() < 0.25 ? 1 : 0)))];
+      const r = kind === 'bud' ? 4.6 + rng() * 1.4 : kind === 'half' ? 9.5 + rng() * 2 : 11.5 + rng() * 3;
+      const squash = 0.74 + rng() * 0.24;
+      const jitter = [rng(), rng(), rng(), rng(), rng()];
+      const spec = { x: e.x, y: e.y, r, rot: kind === 'bloom' ? jitter[2] * 360 : deg, tone, kind, jitter, calyx: kind === 'bud', tilt: kind === 'bloom' ? { dir: deg, squash } : undefined };
+      if (c.size === 'bark' && i === 0 && open) {
+        // on the far side of the branch, looking out over the top of it
+        const along = kinds.length > 3 ? 19 : 15;
+        const s = Math.cos(a) * -c.out.y + Math.sin(a) * c.out.x < 0 ? -1 : 1;
+        behind.push({ ...spec, x: from.x - c.out.y * along * s + c.out.x * 4, y: from.y + c.out.x * along * s + c.out.y * 4 });
+        return;
+      }
+      stalks.push(`M${f(from.x)} ${f(from.y)} Q${f(k.x)} ${f(k.y)} ${f(e.x)} ${f(e.y)}`);
+      own.push({ ...spec, front: kind === 'bloom' ? squash : 0 });
+    });
+    if (!own.length) continue;
+    spurs.push(spurPath(c.at, c.out, peg, c.size === 'tip' ? tip * 0.8 : Math.min(tip * 1.9, c.wood * 0.7), tip));
+    // profiles and buds round the outside go behind, the flowers facing us most in front
+    own.sort((q, w) => q.front - w.front);
+    blooms.push(...own.map(({ front: _front, ...b }) => b));
   }
-  return out;
+  return { blooms, behind, stalks, spurs };
 }
 
-/** Faint pencil "bark" strokes running along a branch. */
-function barkStrokes(l: Limb, rng: () => number) {
-  const marks: string[] = [];
-  const n = Math.round(l.width(0) / 7);
-  for (let i = 0; i < n; i++) {
-    const t0 = rng() * 0.7;
-    const t1 = Math.min(1, t0 + (20 + rng() * 50) / l.path.len);
-    const s = pathAt(l.path, t0);
-    const e = pathAt(l.path, t1);
-    const tan = pathTan(l.path, t0);
-    const w = (l.width(t0) / 2) * (rng() * 1.2 - 0.6);
-    marks.push(
-      `M${(s.x - tan.y * w).toFixed(1)} ${(s.y + tan.x * w).toFixed(1)} L${(e.x - tan.y * w).toFixed(1)} ${(e.y + tan.x * w).toFixed(1)}`,
-    );
+/**
+ * Tufts straight out of the bark of the big limbs and the upper trunk; none on the lower trunk. Grown apart from the crown, from
+ * their own random stream, so changing one leaves the other as it was.
+ */
+function limbTufts(limbs: Limb[], strings: Pt[], rng: () => number) {
+  const blooms: BlossomSpec[] = [];
+  const stalks: string[] = [];
+  const taken: { at: Pt; gap: number }[] = [];
+  const f = (n: number) => n.toFixed(1);
+  const open = (at: Pt, gap: number) =>
+    at.x > -10 && at.y > -10 &&
+    !strings.some((s) => at.y > s.y - 9 && Math.abs(at.x - s.x) < 15) &&
+    !taken.some((o) => Math.hypot(o.at.x - at.x, o.at.y - at.y) < Math.max(gap, o.gap));
+
+  const tuft = (at: Pt, out: Pt, full: number) => {
+    const n = 1 + Math.floor(rng() * 1.7 + full * 3.2);
+    const u = rng();
+    const age = u < 0.5 ? 0 : u < 0.86 ? 1 : 2;
+    const turn = rng() * Math.PI * 2;
+    const own: (BlossomSpec & { front: number })[] = [];
+    // stalks point at us, so they look short, and the flowers ring the bud they came from
+    for (let i = 0; i < n; i++) {
+      const a = turn + ((i + rng() * 0.4) * Math.PI * 2) / n;
+      const d = (n < 2 ? 3 : n < 3 ? 8 : 10) + rng() * 4;
+      const e = p(at.x + Math.cos(a) * d + out.x * 3, at.y + Math.sin(a) * d * 0.9 + out.y * 3 + 1.5);
+      const squash = 0.78 + rng() * 0.22;
+      const jitter = [rng(), rng(), rng(), rng(), rng()];
+      const tone = TONES[Math.min(2, age + (rng() < 0.25 ? 1 : 0))];
+      own.push({ x: e.x, y: e.y, r: 10.5 + rng() * 3.2, rot: rng() * 360, tone, kind: 'bloom', jitter, tilt: { dir: (a * 180) / Math.PI, squash }, front: squash });
+    }
+    // late ones reach out past the open flowers: half-open, in bud, or still in their scales
+    const late = 1 + Math.floor(rng() * 2.4);
+    for (let i = 0; i < late; i++) {
+      const v = rng();
+      const kind: BlossomSpec['kind'] = v < 0.3 ? 'half' : v < 0.75 ? 'bud' : 'scale';
+      const a = Math.atan2(out.y + 0.35, out.x) + (rng() - 0.5) * 3.4;
+      const d = kind === 'scale' ? 15 + rng() * 4 : 17 + rng() * 5;
+      const e = p(at.x + Math.cos(a) * d, at.y + Math.sin(a) * d + 2);
+      if (strings.some((o) => e.y > o.y - 9 && Math.abs(e.x - o.x) < 14)) continue; // not on a lantern's string
+      const deg = (a * 180) / Math.PI;
+      const r = kind === 'half' ? 8.5 + rng() * 1.5 : kind === 'bud' ? 4.4 + rng() * 1.2 : 4.4 + rng();
+      own.push({ x: e.x, y: e.y, r, rot: deg, tone: kind === 'bud' ? 'deep' : TONES[Math.max(0, age - 1)], kind, jitter: [rng(), rng(), rng(), rng(), rng()], calyx: kind === 'bud', front: -1 });
+      if (kind !== 'scale') stalks.push(`M${f(at.x)} ${f(at.y)} Q${f(at.x + Math.cos(a) * d * 0.5)} ${f(at.y + Math.sin(a) * d * 0.5 - 1.5)} ${f(e.x)} ${f(e.y)}`);
+    }
+    own.sort((q, w) => q.front - w.front);
+    blooms.push(...own.map(({ front: _front, ...b }) => b));
+  };
+
+  const trunk = limbs[0];
+  const onTrunk = (q: Pt) => {
+    const n = trunk.path.pts.reduce((b, o, k) => (Math.hypot(o.x - q.x, o.y - q.y) < Math.hypot(trunk.path.pts[b].x - q.x, trunk.path.pts[b].y - q.y) ? k : b), 0);
+    const o = trunk.path.pts[n];
+    return Math.hypot(o.x - q.x, o.y - q.y) < trunk.width(trunk.path.cum[n] / trunk.path.len) / 2 + 34; // and room for the petals
+  };
+  for (const l of limbs.slice(1)) {
+    const phase = rng() * 6;
+    const n = Math.floor(l.path.len / 5);
+    for (let i = 1; i < n; i++) {
+      const t = (i + rng()) / n;
+      const w = l.width(t);
+      if (w < 11) continue;
+      const [q, tan] = [pathAt(l.path, t), pathTan(l.path, t)];
+      const s = t * l.path.len;
+      const drift = 0.5 + 0.5 * Math.sin(s / 24 + phase) * Math.cos(s / 61 + phase * 2); // where they bunch up
+      for (let k = 0; k < (w > 40 ? 3 : w > 18 ? 2 : 1); k++) {
+        const side = rng() < 0.5 ? -1 : 1;
+        const across = side * Math.sqrt(rng()) * 0.96; // more toward the edges, so the wood keeps its roundness
+        const out = p(-tan.y * across, tan.x * across);
+        const at = p(q.x + (out.x * w) / 2, q.y + (out.y * w) / 2);
+        if (rng() > (0.08 + 0.8 * drift ** 1.5) || onTrunk(at) || !open(at, 25 + (1 - drift) * 22)) continue;
+        taken.push({ at, gap: 20 });
+        tuft(at, out, drift);
+      }
+    }
   }
-  return marks;
+  let odd = false;
+  // then the upper trunk, and the feet of the limbs where they leave it
+  for (const l of limbs.filter((o) => o.main)) {
+    const reach = l === trunk ? l.path.len : Math.min(l.path.len, 130);
+    for (let s = 4; s < reach; s += 4) {
+      const t = s / l.path.len;
+      const [q, tan] = [pathAt(l.path, t), pathTan(l.path, t)];
+      const w = l.width(t);
+      for (let k = 0; k < 3; k++) {
+        const across = (rng() < 0.5 ? -1 : 1) * Math.sqrt(rng()) * 0.92;
+        const out = p(-tan.y * across, tan.x * across);
+        const at = p(q.x + (out.x * w) / 2, q.y + (out.y * w) / 2);
+        if (at.y > BARE_BELOW || rng() > 0.6 || !open(at, 27 + rng() * 12)) continue;
+        taken.push({ at, gap: 22 });
+        const [had, stems] = [blooms.length, stalks.length];
+        tuft(at, out, 0.3 + rng() * 0.6);
+        // thin out down the trunk, then stop; grown first and dropped after, so the rest stay where they are
+        if (at.y > THIN_BELOW && onTrunk(at) && (at.y > TRUNK_BARE || (odd = !odd))) {
+          blooms.length = had;
+          stalks.length = stems;
+        }
+      }
+    }
+  }
+  return { blooms, stalks };
 }
 
 interface TreeSceneProps {
   onOpen: (id: LanternId, origin: { x: number; y: number }) => void;
 }
 
-export default function TreeScene({ onOpen }: TreeSceneProps) {
-  const anchors = useMemo(
-    () =>
-      LANTERNS.map((l) => {
-        const pos = pathAt(limb(l.branch).path, l.t);
-        return { ...l, pos, length: Math.max(40, l.hangTo - pos.y) };
-      }),
-    [],
+const ANCHORS = LANTERNS.map((l) => {
+  const pos = TREE.under(spread(l.x), l.hangTo - 40);
+  return { ...l, pos, length: l.hangTo - pos.y };
+});
+
+const TUFTS = limbTufts(TREE.limbs, ANCHORS.map((a) => a.pos), mulberry32(5150));
+const ART = makeBlossoms(dress(TREE.limbs, ANCHORS.map((a) => a.pos), mulberry32(8086)), mulberry32(2718));
+
+/** Flowers on an opaque backing, so nothing behind them shows through their grainy petals. */
+function Flowers({ specs }: { specs: BlossomSpec[] }) {
+  return (
+    <>
+      <g fill="#fbf3e8">
+        {specs.filter((b) => b.kind !== 'bud' && b.kind !== 'scale').map((b, i) => (
+          <g key={i} transform={pose(b)}>
+            {b.kind === 'bloom'
+              ? b.jitter.map((j, k) => (
+                  <path key={k} d={petalPath(b.r * 0.95)} transform={`rotate(${k * 72 + (j - 0.5) * 14}) scale(${0.88 + j * 0.22})`} />
+                ))
+              : sidePetals({ ...b, r: b.r * 0.95 }).map((q, k) => <path key={k} d={q.d} transform={q.transform} />)}
+          </g>
+        ))}
+      </g>
+      <g filter="url(#petalTex)">
+        {specs.map((b, i) => (
+          <Blossom key={i} {...b} />
+        ))}
+      </g>
+    </>
   );
+}
 
-  const art = useMemo(() => {
-    const strings = anchors.map((a) => a.pos);
-    // the original tree, then add-on branches from their own random streams, so adding one
-    // doesn't reshuffle the flowers and twigs everywhere else
-    const base = grow(strings, SPECS.filter((s) => !s.addOn), mulberry32(7741));
-    const extra = grow(strings, SPECS.filter((s) => s.addOn), mulberry32(9157), base.limbs);
-    const draw = (limbs: Limb[], clusters: Growth['clusters'], rng: () => number) => {
-      const order = [...limbs].sort((x, y) => y.depth - x.depth);
-      return {
-        branches: order.filter((l) => l.kind !== 'spur').map((l) => ({ depth: l.depth, d: taperedPathOutline(l.path, l.width, rng) })),
-        spurs: order.filter((l) => l.kind === 'spur').map((l) => taperedPathOutline(l.path, l.width, rng)),
-        bark: order.filter((l) => l.kind === 'limb').flatMap((l) => barkStrokes(l, rng)),
-        blossoms: makeBlossoms(clusters, rng),
-      };
-    };
-    const a = draw(base.limbs, base.clusters, mulberry32(20261123));
-    const b = draw(extra.limbs, extra.clusters, mulberry32(424242));
-    // finest first, so each thicker branch drawn after them covers their bases
-    const branches = [...a.branches, ...b.branches].sort((x, y) => y.depth - x.depth).map((x) => x.d);
-    return { branches, spurs: [...a.spurs, ...b.spurs], bark: [...a.bark, ...b.bark], blossoms: [...a.blossoms, ...b.blossoms] };
-  }, [anchors]);
+/** All the wood, trunk and branches, painted as ONE silhouette: every outline goes down first and
+ *  every fill on top, so ink only shows around the outside and never cuts across a joint. */
+export const Wood = memo(function Wood({ ground, shift }: { ground: number; shift: number }) {
+  const trunk = useMemo(() => (SHOW_TRUNK ? buildTrunk(ground, shift) : null), [ground, shift]);
+  const paths = <>{trunk && <path d={trunk.outline} />}<path d={TREE.wood} fillRule="evenodd" /></>;
+  const twigs = [...TREE.twigs, ...ART.spurs].map((d, i) => <path key={i} d={d} />);
 
+  return (
+    <svg className="ground-svg" viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} preserveAspectRatio="xMinYMin meet" aria-hidden="true">
+      <defs>
+        {/* one wash for the whole tree, so the colour doesn't jump where branches meet */}
+        <linearGradient id="barkFill" gradientUnits="userSpaceOnUse" x1="260" y1="0" x2="120" y2="480">
+          <stop offset="0" stopColor="#7b5236" />
+          <stop offset="1" stopColor="#5c3b24" />
+        </linearGradient>
+      </defs>
+      <Flowers specs={ART.behind} />
+      <g filter="url(#woodWarp)">
+        <g fill="none" stroke="#33241b" strokeLinejoin="round">
+          <g strokeWidth={1.2} opacity={0.4} transform="translate(1.6 1.2)">{paths}</g>
+          <g strokeWidth={1.5} opacity={0.75}>{twigs}</g>
+          <g strokeWidth={2.2} opacity={0.8}>{paths}</g>
+        </g>
+        {/* paper underneath, so the ink doesn't show through the grainy fill */}
+        <g fill="var(--paper, #ece5d8)">{paths}{twigs}</g>
+        <g fill="url(#barkFill)" filter="url(#barkTex)">{paths}{twigs}</g>
+        <g fill="none" stroke="#33241b" strokeLinecap="round">
+          {TREE.grain.map((g, i) => <path key={i} d={g.d} strokeWidth={g.w} strokeOpacity={g.o} />)}
+          {TREE.ridges.map((d, i) => <path key={`r${i}`} d={d} strokeWidth={1.1} strokeOpacity={0.55} />)}
+        </g>
+        {trunk && <TrunkBark art={trunk} />}
+      </g>
+    </svg>
+  );
+});
+
+/** Blossoms and lanterns, in front of the wood and the girl. */
+/** The blossoms, in a layer of their own: they keep still, so the swaying lanterns don't make them redraw. */
+export const Blooms = memo(function Blooms() {
+  return (
+    <svg className="ground-svg still-layer" viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} preserveAspectRatio="xMinYMin meet" aria-hidden="true">
+      {/* tufts on the bark of the big wood, each with a soft shadow on it; the crown hangs in front */}
+      <clipPath id="onWood"><path d={TREE.wood} clipRule="evenodd" /></clipPath>
+      <g fill="#33241b" opacity={0.3} clipPath="url(#onWood)">
+        {TUFTS.blooms.map((b, i) => (b.kind === 'bloom' ? <circle key={i} cx={b.x + 1.8} cy={b.y + 3} r={b.r * 0.9} /> : null))}
+      </g>
+      <g fill="none" stroke="#7f7140" filter="url(#woodWarp)">
+        {TUFTS.stalks.map((d, i) => <path key={i} d={d} strokeWidth={1.4} />)}
+      </g>
+      <Flowers specs={TUFTS.blooms} />
+      {/* flower stalks, warped with the wood so they stay on their spurs, then the flowers */}
+      <g fill="none" stroke="#7f7140" filter="url(#woodWarp)">
+        {ART.stalks.map((d, i) => <path key={i} d={d} strokeWidth={1.4} />)}
+      </g>
+      <Flowers specs={ART.blooms} />
+    </svg>
+  );
+});
+
+export default function TreeScene({ onOpen }: TreeSceneProps) {
   return (
     <svg className="tree-svg" viewBox="0 0 820 760" preserveAspectRatio="xMinYMin meet" role="group" aria-label="Cherry blossom branch with lanterns">
       <defs>
@@ -291,13 +361,16 @@ export default function TreeScene({ onOpen }: TreeSceneProps) {
           <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" />
           <feDisplacementMap in="SourceGraphic" scale="2.6" />
         </filter>
+        {/* wobble for the wood: ink and fill move together, so the line stays on the edge */}
+        <filter id="woodWarp" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="5" />
+          <feDisplacementMap in="SourceGraphic" scale="4" />
+        </filter>
         {/* grainy, pencil-and-wash texture for the bark */}
         <filter id="barkTex" x="-5%" y="-5%" width="110%" height="110%">
           <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="8" result="grain" />
           <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.7 0 0 0 0.55" result="grainA" />
-          <feComposite in="SourceGraphic" in2="grainA" operator="in" result="grained" />
-          <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="5" result="warp" />
-          <feDisplacementMap in="grained" in2="warp" scale="4" />
+          <feComposite in="SourceGraphic" in2="grainA" operator="in" />
         </filter>
         <filter id="petalTex" x="-5%" y="-5%" width="110%" height="110%">
           <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" seed="2" result="grain" />
@@ -306,10 +379,6 @@ export default function TreeScene({ onOpen }: TreeSceneProps) {
           <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="1" seed="6" result="warp" />
           <feDisplacementMap in="grained" in2="warp" scale="2.2" />
         </filter>
-        <linearGradient id="barkFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#7b5236" />
-          <stop offset="1" stopColor="#5c3b24" />
-        </linearGradient>
         <radialGradient id="lanternBody" cx="0.42" cy="0.38" r="0.65">
           <stop offset="0" stopColor="#d4493b" />
           <stop offset="0.7" stopColor="#b5322a" />
@@ -348,38 +417,8 @@ export default function TreeScene({ onOpen }: TreeSceneProps) {
         </radialGradient>
       </defs>
 
-      {/* branches, finest first: each fill is followed by its own pencil outline, so a thicker
-          branch drawn later covers the bases of the ones that grow out of it */}
-      {art.branches.map((d, i) => (
-        <g key={i}>
-          {/* opaque paper-coloured underlayer: where one branch lies over another, the top one
-              fully hides the one below instead of the two grainy fills doubling up into a dark patch */}
-          <path d={d} fill="var(--paper, #ece5d8)" />
-          <path d={d} fill="url(#barkFill)" filter="url(#barkTex)" />
-          <g fill="none" stroke="#33241b" strokeLinecap="round" filter="url(#rough)">
-            <path d={d} strokeWidth={1.1} strokeOpacity={0.75} />
-            <path d={d} strokeWidth={0.6} strokeOpacity={0.3} transform="translate(1.6 1.2)" />
-          </g>
-        </g>
-      ))}
-      <g fill="none" strokeLinecap="round" filter="url(#rough)">
-        {art.spurs.map((d, i) => (
-          <path key={`tw${i}`} d={d} fill="#5c3b24" stroke="none" />
-        ))}
-        {art.bark.map((d, i) => (
-          <path key={`b${i}`} d={d} stroke="#33241b" strokeWidth={0.8} strokeOpacity={0.4} />
-        ))}
-      </g>
-
-      {/* blossoms */}
-      <g filter="url(#petalTex)">
-        {art.blossoms.map((b, i) => (
-          <Blossom key={i} {...b} />
-        ))}
-      </g>
-
       {/* lanterns */}
-      {anchors.map((l) => (
+      {ANCHORS.map((l) => (
         <Lantern
           key={l.id}
           id={l.id}

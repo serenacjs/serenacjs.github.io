@@ -1,31 +1,6 @@
 export type Pt = { x: number; y: number };
-export type Cubic = [Pt, Pt, Pt, Pt];
 
 export const p = (x: number, y: number): Pt => ({ x, y });
-
-/** Point on a cubic Bézier curve at t ∈ [0, 1]. */
-export function bez(c: Cubic, t: number): Pt {
-  const u = 1 - t;
-  const a = u * u * u;
-  const b = 3 * u * u * t;
-  const d = 3 * u * t * t;
-  const e = t * t * t;
-  return {
-    x: a * c[0].x + b * c[1].x + d * c[2].x + e * c[3].x,
-    y: a * c[0].y + b * c[1].y + d * c[2].y + e * c[3].y,
-  };
-}
-
-/** Unit tangent of a cubic Bézier curve at t. */
-export function bezTan(c: Cubic, t: number): Pt {
-  const u = 1 - t;
-  const x =
-    3 * u * u * (c[1].x - c[0].x) + 6 * u * t * (c[2].x - c[1].x) + 3 * t * t * (c[3].x - c[2].x);
-  const y =
-    3 * u * u * (c[1].y - c[0].y) + 6 * u * t * (c[2].y - c[1].y) + 3 * t * t * (c[3].y - c[2].y);
-  const len = Math.hypot(x, y) || 1;
-  return { x: x / len, y: y / len };
-}
 
 /** Small deterministic PRNG so the "random" layout is the same on every visit. */
 export function mulberry32(seed: number) {
@@ -55,104 +30,32 @@ function smoothClosed(pts: Pt[]): string {
   return d + 'Z';
 }
 
-/** Filled outline of a branch that tapers from w0 to w1 along the curve, with slight wobble. */
-export function taperedOutline(c: Cubic, w0: number, w1: number, rng: () => number, steps = 26): string {
-  const left: Pt[] = [];
-  const right: Pt[] = [];
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const pt = bez(c, t);
-    const tan = bezTan(c, t);
-    const nx = -tan.y;
-    const ny = tan.x;
-    const w = ((w0 + (w1 - w0) * Math.pow(t, 0.8)) / 2) * (1 + (rng() - 0.5) * 0.16);
-    left.push({ x: pt.x + nx * w, y: pt.y + ny * w });
-    right.push({ x: pt.x - nx * w, y: pt.y - ny * w });
-  }
-  return smoothClosed([...left, ...right.reverse()]);
-}
-
-/** Open path string for a cubic curve. */
-export function cubicPath(c: Cubic): string {
-  return `M${f(c[0].x)} ${f(c[0].y)} C${f(c[1].x)} ${f(c[1].y)} ${f(c[2].x)} ${f(c[2].y)} ${f(c[3].x)} ${f(c[3].y)}`;
-}
-
-/* ---------- branches with "elbows" ----------
-   A real branch grows in short yearly segments and changes direction slightly at each node,
-   so instead of one perfect curve we walk a guide curve, nudge each node sideways, and draw a
-   fairly tight spline through the nodes. */
-
 export interface Path {
   pts: Pt[];
   cum: number[]; // cumulative arc length at each point
   len: number;
-  nodes: number[]; // arc-length positions (0..1) of the growth nodes, where side shoots and flowers start
 }
 
-function finish(pts: Pt[], nodePts: Pt[]): Path {
+function finish(pts: Pt[]): Path {
   const cum = [0];
   for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
-  const len = cum[cum.length - 1] || 1;
-  // each node is an exact sample point, so look it up
-  const nodes = nodePts.map((n) => {
-    let best = 0;
-    let bd = Infinity;
-    pts.forEach((q, i) => {
-      const d = (q.x - n.x) ** 2 + (q.y - n.y) ** 2;
-      if (d < bd) {
-        bd = d;
-        best = i;
-      }
-    });
-    return cum[best] / len;
-  });
-  return { pts, cum, len, nodes };
+  return { pts, cum, len: cum[cum.length - 1] || 1 };
 }
 
-/**
- * Follow `guide`, splitting it into segments of about `seg` units; each inner node is pushed
- * sideways by up to `kink` × segment length, mostly alternating sides, which gives the zig-zag
- * elbows of a cherry or plum branch. Ends stay exactly where the guide puts them.
- */
-export function elbowPath(guide: Cubic, rng: () => number, seg: number, kink: number): Path {
-  const approxLen = Math.hypot(guide[1].x - guide[0].x, guide[1].y - guide[0].y) +
-    Math.hypot(guide[2].x - guide[1].x, guide[2].y - guide[1].y) +
-    Math.hypot(guide[3].x - guide[2].x, guide[3].y - guide[2].y);
-  const n = Math.max(2, Math.round(approxLen / seg));
-  const nodes: Pt[] = [];
-  let sign = rng() < 0.5 ? -1 : 1;
-  for (let i = 0; i <= n; i++) {
-    const t = (i + (i > 0 && i < n ? (rng() - 0.5) * 0.4 : 0)) / n; // uneven segment lengths
-    const q = bez(guide, t);
-    if (i > 0 && i < n) {
-      const tan = bezTan(guide, t);
-      if (rng() < 0.75) sign = -sign; // usually alternate, sometimes bend the same way twice
-      const off = sign * kink * (approxLen / n) * (0.35 + rng() * 0.65);
-      nodes.push({ x: q.x - tan.y * off, y: q.y + tan.x * off });
-    } else nodes.push(q);
-  }
-  // Hermite spline through the nodes with short tangents, so the turns stay a little angular
+/** A smooth path through the points (Catmull-Rom). */
+export function pathThrough(through: Pt[]): Path {
   const pts: Pt[] = [];
-  const T = 0.32;
-  for (let i = 0; i < nodes.length - 1; i++) {
-    const p0 = nodes[Math.max(0, i - 1)];
-    const p1 = nodes[i];
-    const p2 = nodes[i + 1];
-    const p3 = nodes[Math.min(nodes.length - 1, i + 2)];
-    const m1 = i === 0 ? { x: (p2.x - p1.x) * 0.5, y: (p2.y - p1.y) * 0.5 } : { x: (p2.x - p0.x) * T, y: (p2.y - p0.y) * T };
-    const m2 = i === nodes.length - 2 ? { x: (p2.x - p1.x) * 0.5, y: (p2.y - p1.y) * 0.5 } : { x: (p3.x - p1.x) * T, y: (p3.y - p1.y) * T };
-    const steps = Math.max(4, Math.round(Math.hypot(p2.x - p1.x, p2.y - p1.y) / 4));
-    for (let s = 0; s < steps; s++) {
-      const u = s / steps;
-      const h1 = 2 * u ** 3 - 3 * u ** 2 + 1;
-      const h2 = u ** 3 - 2 * u ** 2 + u;
-      const h3 = -2 * u ** 3 + 3 * u ** 2;
-      const h4 = u ** 3 - u ** 2;
-      pts.push({ x: h1 * p1.x + h2 * m1.x + h3 * p2.x + h4 * m2.x, y: h1 * p1.y + h2 * m1.y + h3 * p2.y + h4 * m2.y });
+  for (let i = 0; i < through.length - 1; i++) {
+    const [a, b, c, d] = [through[Math.max(0, i - 1)], through[i], through[i + 1], through[Math.min(through.length - 1, i + 2)]];
+    const n = Math.max(1, Math.round(Math.hypot(c.x - b.x, c.y - b.y) / 4));
+    for (let k = 0; k < n; k++) {
+      const u = k / n;
+      const at = (p0: number, p1: number, p2: number, p3: number) => 0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u ** 3);
+      pts.push({ x: at(a.x, b.x, c.x, d.x), y: at(a.y, b.y, c.y, d.y) });
     }
   }
-  pts.push(nodes[nodes.length - 1]);
-  return finish(pts, nodes.slice(1, -1));
+  pts.push(through[through.length - 1]);
+  return finish(pts);
 }
 
 function locate(path: Path, t: number) {
@@ -190,11 +93,13 @@ export function taperedPathOutline(path: Path, width: (t: number) => number, rng
   const steps = Math.max(10, Math.round(path.len / 7));
   const left: Pt[] = [];
   const right: Pt[] = [];
+  let swell = 0; // drifts instead of jumping, so the edge undulates rather than jitters
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
+    swell = swell * 0.8 + (rng() - 0.5) * 0.045;
     const q = pathAt(path, t);
     const tan = pathTan(path, t);
-    const w = (width(t) / 2) * (1 + (rng() - 0.5) * 0.12);
+    const w = (width(t) / 2) * (1 + swell);
     left.push({ x: q.x - tan.y * w, y: q.y + tan.x * w });
     right.push({ x: q.x + tan.y * w, y: q.y - tan.x * w });
   }

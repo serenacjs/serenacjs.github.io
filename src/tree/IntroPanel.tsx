@@ -4,13 +4,14 @@ import LinkPreview from '../../components/LinkPreview';
 
 interface IntroPanelProps {
   open: boolean;
+  slow?: boolean; // gentler timing, used when it opens by itself
   onToggle: (open: boolean) => void;
 }
 
 /** Right-hand column: greeting + name; "About me" lifts everything into place from below. */
-export default function IntroPanel({ open, onToggle }: IntroPanelProps) {
+export default function IntroPanel({ open, slow = false, onToggle }: IntroPanelProps) {
   const c = about.contact;
-  const rise = (i: number) => ({ transitionDelay: open ? `${180 + i * 90}ms` : '0ms' });
+  const rise = (i: number) => ({ transitionDelay: open ? `${(180 + i * 90) * (slow ? 2 : 1)}ms` : '0ms' });
 
   return (
     <section className={`intro ${open ? 'is-open' : ''}`} aria-label="About Serena">
